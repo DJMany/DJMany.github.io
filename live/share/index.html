@@ -1,1 +1,274 @@
-placeholder
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Share Live">
+<title>DJ MANY — Share live location / 現在地を共有</title>
+<link rel="icon" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap">
+<link rel="stylesheet" href="../live.css">
+<style>
+body{min-height:100dvh;background:var(--bg) linear-gradient(rgba(255,60,60,.04) 1px,transparent 1px) 0 0/100% 34px;
+  padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+main{max-width:480px;margin:0 auto}
+h1{font-size:13px;font-weight:400;letter-spacing:4px;color:var(--red);margin:26px 0 6px}
+.sub{color:#888;font-size:13.5px;line-height:1.6;margin:0 0 18px}
+label{display:block;font-size:11.5px;letter-spacing:2px;color:var(--dim);margin:16px 0 7px}
+label:first-child{margin-top:0}
+/* 16px inputs: iPhone Safari zooms the page on anything smaller. */
+input{width:100%;font:inherit;font-size:16px;padding:12px 13px;border:1px solid #3a2222;border-radius:6px;background:#0d0a0a;color:var(--text);-webkit-appearance:none}
+input:focus{outline:none;border-color:var(--green)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:42px;border:1px solid #3a2222;background:#0d0a0a;border-radius:6px;padding:0 13px;font-size:13px;color:var(--dim)}
+.chips button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+.wide{width:100%;margin-top:18px}
+.msg{font-size:13px;line-height:1.6;margin:14px 0 0;color:var(--red);min-height:1em}
+.msg.ok{color:var(--dim)}
+.state{font-size:14px;letter-spacing:2px;color:var(--green)}
+.meta{color:var(--dim);font-size:13px;line-height:1.7;margin:8px 0 14px}
+.link{font-size:12.5px;background:#0d0a0a;border:1px solid #3a2222;border-radius:6px;padding:11px 12px;word-break:break-all;-webkit-user-select:all;user-select:all;color:var(--text)}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1;padding:0 8px}
+.note{color:#888;font-size:12.5px;line-height:1.7;margin:16px 2px 0}
+.note b{color:var(--text);font-weight:400}
+.textbtn{background:none;border:0;color:var(--mute);font-size:12px;letter-spacing:1px;text-decoration:underline;padding:12px 0 0;display:block;margin:0 auto}
+details{margin-top:18px}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+details ol{margin:0;padding-left:20px;color:var(--dim);font-size:13px;line-height:1.75}
+details code{color:var(--green);word-break:break-all;font-family:inherit}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="https://djmany.jp/">DJ MANY<small>djmany.jp</small></a>
+  <h1>// SHARE LIVE LOCATION — 現在地を共有</h1>
+  <p class="sub">Makes a private link showing where you are until the timer ends or you stop it.<br>タイマー終了または停止するまで、現在地を表示するリンクを作成します。</p>
+
+  <section class="term" id="setup">
+    <div class="term-bar"><i></i><i></i><i></i><span>./share --start</span></div>
+    <div class="term-body">
+      <label for="key">PASSKEY パスキー</label>
+      <input id="key" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="name">NAME ON MAP 表示名</label>
+      <input id="name" type="text" maxlength="40" value="DJ Many" autocomplete="off">
+      <label>SHARE FOR 共有時間</label>
+      <div class="chips" id="mins">
+        <button type="button" data-m="15" aria-pressed="false">15 MIN</button>
+        <button type="button" data-m="45" aria-pressed="true">45 MIN</button>
+        <button type="button" data-m="60" aria-pressed="false">1 HR</button>
+        <button type="button" data-m="120" aria-pressed="false">2 HR</button>
+        <button type="button" data-m="0" aria-pressed="false">UNTIL I STOP 停止まで</button>
+      </div>
+      <button class="btn wide" id="start">Start sharing → 共有開始</button>
+      <p class="msg" id="err" role="alert"></p>
+      <button class="textbtn" id="stopAll" type="button">End any running share / すべて停止</button>
+    </div>
+  </section>
+
+  <section class="term on" id="active" hidden>
+    <div class="term-bar"><i></i><i></i><i></i><span>live_location.log — 共有中</span></div>
+    <div class="term-body">
+      <div class="state"><span class="led live"></span>SHARING LIVE / 共有中</div>
+      <p class="meta" id="meta">Getting your location…</p>
+      <div class="link" id="link"></div>
+      <div class="row">
+        <button class="btn" id="copy">Copy link</button>
+        <button class="btn line" id="send" hidden>Send…</button>
+        <a class="btn line" id="open" target="_blank" rel="noopener">Preview</a>
+      </div>
+      <button class="btn red wide" id="stop">Stop sharing ■ 共有停止</button>
+    </div>
+  </section>
+
+  <p class="note" id="note" hidden><b>Keep this page open with the screen on.</b> iPhone pauses location for web pages when you switch apps or lock the phone; viewers then see “last seen”. For phone-in-pocket sharing, set up background mode below.<br><b>Anyone with the link can see where you are</b> until it ends.</p>
+
+  <details class="term" id="bg">
+    <summary class="term-bar"><i></i><i></i><i></i><span>background_mode.txt ▾ バックグラウンド</span></summary>
+    <div class="term-body">
+      <ol>
+        <li>Install the free <b style="color:#f2f2f2">OwnTracks</b> app from the App Store. Allow location <b style="color:#f2f2f2">Always</b>.</li>
+        <li>In the app: ⓘ → Settings → Mode: <b style="color:#f2f2f2">HTTP</b>.</li>
+        <li>URL: <code id="trackUrl"></code></li>
+        <li>Turn on Authentication. User ID: <code>djmany</code>. Password: your passkey.</li>
+        <li>Set the app’s tracking to <b style="color:#f2f2f2">Move</b> while you’re out (more battery, steady updates).</li>
+      </ol>
+      <p class="note" style="margin-top:12px">Start a share on this page first. The app only feeds your position while a share is running; with none running, the server throws its updates away.</p>
+    </div>
+  </details>
+
+  <p class="note" id="a2hs" hidden>Tip: Share button → <b>Add to Home Screen</b> to open this like an app.</p>
+</main>
+
+<script src="../config.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var API = String(window.LIVE_API || '').replace(/\/+$/, '');
+  var store = { get:function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+                set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+                del:function(k){ try{ localStorage.removeItem(k); }catch(e){} } };
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var inApp = /Instagram|FBAN|FBAV|Line\/|TikTok|Twitter/i.test(navigator.userAgent);
+  var minutes = 45, session = null, watchId = null, last = null, lastSent = 0, sentAt = 0, beat = null, tick = null, wake = null;
+
+  $('trackUrl').textContent = API + '/api/track';
+  if (isIOS && !standalone) $('a2hs').hidden = false;
+  if (store.get('ll_name')) $('name').value = store.get('ll_name');
+
+  function say(text, ok){ var e = $('err'); e.className = 'msg' + (ok ? ' ok' : ''); e.textContent = text || ''; }
+
+  if (!/^https?:\/\//.test(API)) { say('Setup isn’t finished: add the Worker address to live/config.js.'); $('start').disabled = true; }
+  else if (inApp) say('Open this page in Safari — in-app browsers often block location.', true);
+
+  $('mins').onclick = function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    minutes = +b.dataset.m;
+    [].forEach.call(this.children, function(c){ c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+  };
+
+  function post(path, body){
+    return fetch(API + path, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ j._status = r.status; return j; }); });
+  }
+
+  function send(force){
+    if (!session || !last) return;
+    var now = Date.now();
+    if (!force && now - lastSent < 5000) return;
+    lastSent = now;
+    post('/api/update', {token:session.token, wkey:session.wkey, lat:last.lat, lng:last.lng, acc:last.acc})
+      .then(function(j){ if (j._status === 410) finish(); else if (j.live) sentAt = Date.now(); })
+      .catch(function(){});
+  }
+
+  function leftText(ms){
+    var m = Math.ceil(ms/60000);
+    if (m <= 1) return 'under 1 min';
+    if (m < 90) return m + ' min';
+    return Math.floor(m/60) + ' hr ' + (m % 60) + ' min';
+  }
+
+  function render(){
+    if (!session) return;
+    var ms = session.expires - Date.now();
+    if (ms <= 0) return finish();
+    var s = !last ? 'Getting your location…'
+      : !sentAt ? 'Sending…'
+      : 'Last sent ' + Math.max(0, Math.round((Date.now() - sentAt)/1000)) + ' sec ago' + (last.acc ? ' · ±' + Math.round(last.acc) + ' m' : '');
+    $('meta').textContent = s + (session.unlimited ? ' · no time limit' : ' · ends in ' + leftText(ms));
+  }
+
+  function geoHelp(e){
+    if (e.code === 1) return isIOS
+      ? 'Location is blocked. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → “While Using the App”, with Precise Location on. Then reload.'
+      : 'Location permission was denied. Allow it for this site in your browser settings.';
+    return 'Couldn’t get your location (' + e.message + '). Step outside or check that Location Services is on.';
+  }
+
+  function startWatch(){
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(function(p){
+      last = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy};
+      send(false);
+    }, function(e){ if (e.code === 1) $('meta').textContent = geoHelp(e); }, {enableHighAccuracy:true, maximumAge:5000, timeout:30000});
+  }
+
+  function lock(){
+    if (!session || !('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function(w){ wake = w; }).catch(function(){});
+  }
+
+  function begin(){
+    $('setup').hidden = true; $('active').hidden = false; $('note').hidden = false;
+    var url = new URL('../?id=' + session.token, location.href).href;
+    $('link').textContent = url; $('open').href = url;
+    if (navigator.share) $('send').hidden = false;
+    startWatch();
+    beat = setInterval(function(){ send(true); }, 20000);   // keeps "updated just now" true while standing still
+    tick = setInterval(render, 1000);
+    lock(); render();
+  }
+
+  // iPhone suspends the page in the background. When you come back: re-arm GPS, the screen lock, and send right away.
+  function resume(){ if (session && !document.hidden){ startWatch(); lock(); send(true); } }
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pageshow', resume);
+
+  function finish(text){
+    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+    clearInterval(beat); clearInterval(tick);
+    if (wake) { try{ wake.release(); }catch(e){} wake = null; }
+    session = null; last = null; watchId = null; sentAt = 0; store.del('ll_session');
+    $('active').hidden = true; $('note').hidden = true; $('setup').hidden = false;
+    say(text || 'Sharing ended. The link no longer shows your location. / 共有を終了しました。', true);
+  }
+
+  $('start').onclick = function(){
+    var btn = this, label = btn.textContent;
+    say('');
+    if (!navigator.geolocation){ say('This browser can’t share location.'); return; }
+    if (!$('key').value){ say('Enter your passkey.'); return; }
+    btn.disabled = true; btn.textContent = 'Checking location…';
+    var reset = function(){ btn.disabled = false; btn.textContent = label; };
+    // Ask for location first, so no link exists unless you said yes.
+    navigator.geolocation.getCurrentPosition(function(p){
+      last = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy};
+      post('/api/start', {key:$('key').value, name:$('name').value, minutes:minutes}).then(function(j){
+        reset();
+        if (!j.token){ say(j.error || 'Couldn’t start.'); return; }
+        store.set('ll_name', $('name').value);
+        session = {token:j.token, wkey:j.wkey, unlimited: !!j.unlimited, expires: j.unlimited ? j.expires : Date.now() + (j.expires - j.now)};
+        store.set('ll_session', JSON.stringify(session));
+        $('key').value = '';
+        begin(); send(true);
+      }).catch(function(){ reset(); say('Can’t reach the server. Check your connection.'); });
+    }, function(e){ reset(); say(geoHelp(e)); }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+  };
+
+  $('stop').onclick = function(){
+    var s = session, b = this; if (!s) return;
+    b.disabled = true;
+    post('/api/stop', {token:s.token, wkey:s.wkey}).then(function(){ b.disabled = false; finish(); }, function(){
+      b.disabled = false; $('meta').textContent = 'Couldn’t reach the server — still sharing. Tap Stop again.';
+    });
+  };
+
+  // Safety net: ends every running share with the passkey (e.g. you cleared Safari or switched phones).
+  $('stopAll').onclick = function(){
+    if (!$('key').value){ say('Enter your passkey, then tap this again.'); return; }
+    post('/api/stop', {key:$('key').value}).then(function(j){
+      if (j._status === 401) return say('Wrong passkey.');
+      say(j.stopped ? 'Ended ' + j.stopped + ' running share' + (j.stopped > 1 ? 's' : '') + '.' : 'Nothing was running.', true);
+    }).catch(function(){ say('Can’t reach the server.'); });
+  };
+
+  $('copy').onclick = function(){
+    var b = this, url = $('link').textContent;
+    var ok = function(){ b.textContent = 'Copied ✓'; setTimeout(function(){ b.textContent = 'Copy link'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, sel); else sel();
+    function sel(){ var r = document.createRange(); r.selectNodeContents($('link')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  };
+  $('send').onclick = function(){
+    navigator.share({title: $('name').value + ' — live location', url: $('link').textContent}).catch(function(){});
+  };
+
+  // Resume after a reload (or iPhone evicting the tab) while a share is still running.
+  try {
+    var saved = JSON.parse(store.get('ll_session') || 'null');
+    if (saved && saved.expires > Date.now()){ session = saved; begin(); }
+    else store.del('ll_session');
+  } catch(e){}
+})();
+</script>
+</body>
+</html>
