@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin">
+<meta name="theme-color" content="#0a0a0a">
+<title>DJ MANY — Live location / 現在地</title>
+<link rel="icon" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="live.css">
+<style>
+body{overflow:hidden}
+#map{position:fixed;inset:0;background:#0d0a0a}
+.leaflet-container{font:inherit;background:#0d0a0a}
+/* Night-mode the standard map so it sits in the site's dark theme. */
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55)}
+.leaflet-control-attribution{background:rgba(10,7,7,.75)!important;color:#777!important;font-size:10px}
+.leaflet-control-attribution a{color:#999!important}
+#top{position:fixed;z-index:1000;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 26px calc(16px + env(safe-area-inset-left));
+  background:linear-gradient(to bottom,rgba(6,3,3,.92) 35%,rgba(6,3,3,0));pointer-events:none}
+#top>*{pointer-events:auto}
+#kick{color:var(--green);font-size:12px;letter-spacing:2px;text-decoration:none;white-space:nowrap}
+#recenter{position:fixed;z-index:1000;right:calc(14px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));
+  width:46px;height:46px;border-radius:50%;border:1px solid var(--gline);background:rgba(10,7,7,.9);color:var(--green);display:grid;place-items:center}
+#recenter.off{color:var(--dim);border-color:#3a2222}
+#card{position:fixed;z-index:1000;margin:0 auto;max-width:560px;
+  left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom))}
+#who{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;line-height:1.2;margin-bottom:8px}
+#state{font-size:13px;letter-spacing:2px;color:var(--dim)}
+#state.live{color:var(--green)}
+.kv{font-size:13px;color:var(--dim);line-height:1.8}
+.kv b{font-weight:400;color:var(--text)}
+#card .btn{width:100%;margin-top:14px}
+.dot{width:20px;height:20px;border-radius:50%;background:var(--green);border:3px solid #060303;box-shadow:0 0 0 2px var(--green),0 0 18px var(--green);position:relative}
+.dot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--green);animation:ping 2s ease-out infinite}
+.dot.stale{background:#777;box-shadow:0 0 0 2px #777}.dot.stale::after{display:none}
+@keyframes ping{from{transform:scale(1);opacity:.8}to{transform:scale(3.4);opacity:0}}
+#veil{position:fixed;inset:0;z-index:900;background:rgba(6,3,3,.78);display:none}
+body.ended #veil{display:block}
+body.ended #recenter{display:none}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="veil"></div>
+
+<header id="top">
+  <a class="brand" href="https://djmany.jp/">DJ MANY<small>現在地</small></a>
+  <a id="kick" href="https://kick.com/djmany" target="_blank" rel="noopener">WATCH ON KICK →</a>
+</header>
+
+<button id="recenter" aria-label="Center on live location / 現在地へ">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+</button>
+
+<section id="card" class="term" role="status" aria-live="polite">
+  <div class="term-bar"><i></i><i></i><i></i><span>live_location.log — 現在地</span></div>
+  <div class="term-body">
+    <div id="who">Live location</div>
+    <div id="state"><span class="led" id="led"></span><span id="stateText">CONNECTING / 接続中…</span></div>
+    <div class="kv" id="rowUpdated" hidden>UPDATED / 更新: <b id="updated"></b></div>
+    <div class="kv" id="rowEnds" hidden>ENDS IN / 残り: <b id="ends"></b></div>
+    <div class="kv" id="msg" hidden></div>
+    <a id="gmaps" class="btn" target="_blank" rel="noopener" hidden>Open in Google Maps → 地図</a>
+    <a id="kickBtn" class="btn" href="https://kick.com/djmany" target="_blank" rel="noopener" hidden>Watch on Kick →</a>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var API = String(window.LIVE_API || '').replace(/\/+$/, '');
+  var token = new URLSearchParams(location.search).get('id') || location.hash.replace(/^#/, '');
+  var card = $('card');
+
+  var map = L.map('map', {zoomControl:false}).setView([35.681, 139.767], 12);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  var marker = null, ring = null, follow = true, first = true, data = null, skew = 0, pollTimer = null, paintTimer = null;
+
+  map.on('dragstart', function(){ follow = false; $('recenter').classList.add('off'); });
+  $('recenter').onclick = function(){
+    follow = true; this.classList.remove('off');
+    if (marker) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16));
+  };
+
+  function ago(ms){
+    var s = Math.round(ms/1000);
+    if (s < 20) return 'just now / たった今';
+    if (s < 90) return s + ' sec ago / ' + s + '秒前';
+    var m = Math.round(s/60);
+    if (m < 90) return m + ' min ago / ' + m + '分前';
+    var h = Math.round(m/60); return h + ' hr ago / ' + h + '時間前';
+  }
+  function left(ms){
+    var m = Math.ceil(ms/60000);
+    if (m <= 1) return 'under 1 min / 1分未満';
+    if (m < 90) return m + ' min / ' + m + '分';
+    var h = Math.floor(m/60), r = m % 60;
+    return h + ' hr' + (r ? ' ' + r + ' min' : '') + ' / ' + h + '時間' + (r ? r + '分' : '');
+  }
+  function state(cls, text){
+    $('led').className = 'led ' + cls; $('stateText').textContent = text;
+    $('state').className = cls === 'live' ? 'live' : '';
+    card.classList.toggle('on', cls === 'live');
+  }
+  function end(text){
+    document.body.classList.add('ended');
+    if (marker){ map.removeLayer(marker); marker = null; }
+    if (ring){ map.removeLayer(ring); ring = null; }
+    state('off', 'OFFLINE / オフライン');
+    $('rowUpdated').hidden = $('rowEnds').hidden = $('gmaps').hidden = true;
+    $('msg').hidden = false; $('msg').textContent = text;
+    $('kickBtn').hidden = false;
+    clearInterval(pollTimer); clearInterval(paintTimer);
+  }
+  var ENDED = 'This live location has ended. / 共有は終了しました。';
+
+  function paint(){
+    if (!data) return;
+    var now = Date.now() + skew;
+    if (now >= data.expires) return end(ENDED);
+    $('rowEnds').hidden = !!data.unlimited;
+    $('ends').textContent = left(data.expires - now);
+    if (data.lat == null){ state('warn', 'WAITING FOR GPS / 位置取得中…'); return; }
+    var age = now - data.updated, stale = age > 120000;
+    state(stale ? 'warn' : 'live', stale ? 'LAST SEEN / 最終確認' : 'LIVE / ライブ');
+    $('rowUpdated').hidden = false; $('updated').textContent = ago(age);
+    if (marker && marker.getElement()) marker.getElement().firstChild.className = 'dot' + (stale ? ' stale' : '');
+  }
+
+  function apply(d){
+    data = d; skew = d.now - Date.now();
+    $('who').textContent = d.name + ' — live location';
+    document.title = d.name + ' — Live location / 現在地';
+    if (!d.live) return end(ENDED);
+    if (d.lat != null){
+      var ll = [d.lat, d.lng];
+      if (!marker){
+        marker = L.marker(ll, {interactive:false, icon: L.divIcon({className:'', html:'<div class="dot"></div>', iconSize:[20,20], iconAnchor:[10,10]})}).addTo(map);
+        ring = L.circle(ll, {radius: d.acc || 0, color:'#53fc18', weight:1, opacity:.5, fillOpacity:.08, interactive:false}).addTo(map);
+      } else { marker.setLatLng(ll); ring.setLatLng(ll); ring.setRadius(d.acc || 0); }
+      if (first){ map.setView(ll, 17); first = false; } else if (follow) map.panTo(ll);
+      $('gmaps').href = 'https://www.google.com/maps/search/?api=1&query=' + d.lat.toFixed(6) + ',' + d.lng.toFixed(6);
+      $('gmaps').hidden = false;
+    }
+    paint();
+  }
+
+  function poll(){
+    if (document.hidden) return;
+    fetch(API + '/api/loc/' + encodeURIComponent(token), {cache:'no-store'}).then(function(r){
+      if (r.status === 404){ end('This link isn’t active. / このリンクは無効です。'); return null; }
+      return r.json();
+    }).then(function(d){ if (d && d.found) apply(d); })
+      .catch(function(){ if (!data) state('warn', 'CAN’T CONNECT — RETRYING / 再接続中…'); });
+  }
+
+  if (!/^https?:\/\//.test(API)) return end('Setup isn’t finished: add the Worker address to live/config.js.');
+  if (!token) return end('No live location link. / リンクがありません。');
+  pollTimer = setInterval(poll, 5000);
+  paintTimer = setInterval(paint, 5000);
+  document.addEventListener('visibilitychange', poll);
+  window.addEventListener('pageshow', poll);   // iPhone: refresh when coming back to the tab
+  poll();
+})();
+</script>
+</body>
+</html>
