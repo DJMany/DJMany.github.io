@@ -1,3 +1,2 @@
-// Paste your Cloudflare Worker address here (no slash at the end).
-// It looks like: https://live-location.YOUR-NAME.workers.dev
-window.LIVE_API = "PASTE-YOUR-WORKER-URL-HERE";
+// Address of the Cloudflare Worker that stores the live location (no slash at the end).
+window.LIVE_API = 'https://live-location.djmany.workers.dev';
