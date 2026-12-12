@@ -95,12 +95,12 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
     <summary class="term-bar"><i></i><i></i><i></i><span>background_mode.txt ▾ バックグラウンド</span></summary>
     <div class="term-body">
       <ol>
-        <li>Install the free <b style="color:#f2f2f2">OwnTracks</b> app from the App Store. Allow location <b style="color:#f2f2f2">Always</b>.</li>
-        <li>In the app: ⓘ → Settings → Mode: <b style="color:#f2f2f2">HTTP</b>.</li>
-        <li>URL: <code id="trackUrl"></code></li>
-        <li>Turn on Authentication. User ID: <code>djmany</code>. Password: your passkey.</li>
-        <li>Set the app’s tracking to <b style="color:#f2f2f2">Move</b> while you’re out (more battery, steady updates).</li>
+        <li>Install the free <b style="color:#f2f2f2">OwnTracks</b> app from the App Store. Open it once and allow location <b style="color:#f2f2f2">Always</b>.</li>
+        <li>Tap this on your iPhone. It fills in the app’s settings for you:<br><a class="btn wide" id="otLink" style="margin:10px 0 12px">Set up OwnTracks → 自動設定</a></li>
+        <li>In the app: ⓘ → Settings → type your passkey in <b style="color:#f2f2f2">Password</b>. That’s the only thing to enter.</li>
+        <li>When you’re done for the day, switch the app’s mode button from <b style="color:#f2f2f2">Move</b> to <b style="color:#f2f2f2">Quiet</b> to save battery.</li>
       </ol>
+      <p class="note" style="margin-top:12px">If the button does nothing, set it by hand: Mode <b>HTTP</b>, URL <code id="trackUrl"></code>, Authentication on, User ID <code>djmany</code>.</p>
       <p class="note" style="margin-top:12px">Start a share on this page first. The app only feeds your position while a share is running; with none running, the server throws its updates away.</p>
     </div>
   </details>
@@ -122,6 +122,11 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
   var minutes = 45, session = null, watchId = null, last = null, lastSent = 0, sentAt = 0, beat = null, tick = null, wake = null;
 
   $('trackUrl').textContent = API + '/api/track';
+  // One-tap OwnTracks setup: a config link the app understands. The passkey is never in it.
+  try {
+    var ot = {_type:'configuration', mode:3, url: API + '/api/track', auth:true, username:'djmany', deviceId:'iphone', tid:'dj', monitoring:2};
+    $('otLink').href = 'owntracks:///config?inline=' + btoa(JSON.stringify(ot));
+  } catch (e) {}
   if (isIOS && !standalone) $('a2hs').hidden = false;
   if (store.get('ll_name')) $('name').value = store.get('ll_name');
 
