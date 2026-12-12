@@ -88,7 +88,7 @@ body.ended #recenter{display:none}
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 
-  var marker = null, ring = null, follow = true, first = true, data = null, skew = 0, pollTimer = null, paintTimer = null;
+  var marker = null, ring = null, wasFuzzy = null, follow = true, first = true, data = null, skew = 0, pollTimer = null, paintTimer = null;
 
   map.on('dragstart', function(){ follow = false; $('recenter').classList.add('off'); });
   $('recenter').onclick = function(){
@@ -136,7 +136,7 @@ body.ended #recenter{display:none}
     $('ends').textContent = left(data.expires - now);
     if (data.lat == null){ state('warn', 'WAITING FOR GPS / 位置取得中…'); return; }
     var age = now - data.updated, stale = age > 120000;
-    state(stale ? 'warn' : 'live', stale ? 'LAST SEEN / 最終確認' : 'LIVE / ライブ');
+    state(stale ? 'warn' : 'live', stale ? 'LAST SEEN / 最終確認' : (data.fuzzy ? 'IN THIS AREA / このエリア内' : 'LIVE / ライブ'));
     $('rowUpdated').hidden = false; $('updated').textContent = ago(age);
     if (marker && marker.getElement()) marker.getElement().firstChild.className = 'dot' + (stale ? ' stale' : '');
   }
@@ -153,8 +153,13 @@ body.ended #recenter{display:none}
         ring = L.circle(ll, {radius: d.acc || 0, color:'#53fc18', weight:1, opacity:.5, fillOpacity:.08, interactive:false}).addTo(map);
       } else { marker.setLatLng(ll); ring.setLatLng(ll); ring.setRadius(d.acc || 0); }
       if (first){ map.setView(ll, 17); first = false; } else if (follow) map.panTo(ll);
+      // Inside a privacy zone the server only gives an area: show the circle, not a dot.
+      var fz = !!d.fuzzy;
+      if (marker.getElement()) marker.getElement().style.display = fz ? 'none' : '';
+      ring.setStyle({weight: fz ? 2 : 1, fillOpacity: fz ? .14 : .08});
+      if (fz !== wasFuzzy){ if (fz) map.fitBounds(ring.getBounds(), {padding:[30,30]}); else if (wasFuzzy !== null) map.setView(ll, 17); wasFuzzy = fz; }
       $('gmaps').href = 'https://www.google.com/maps/search/?api=1&query=' + d.lat.toFixed(6) + ',' + d.lng.toFixed(6);
-      $('gmaps').hidden = false;
+      $('gmaps').hidden = fz;
     }
     paint();
   }

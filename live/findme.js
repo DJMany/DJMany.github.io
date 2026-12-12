@@ -55,7 +55,7 @@
     +       '<div id="fm-off"><b>TRACKER OFFLINE / 追跡オフ</b>No signal right now. The map comes back when my phone checks in.<br><span style="color:#666">現在位置情報なし。スマホが位置を送ると表示されます。</span>'
     +       '<a class="fm-btn line" style="margin-top:18px" href="' + KICK + '" target="_blank" rel="noopener">WATCH ON KICK →</a></div>'
     +     '</div>'
-    +     '<div id="fm-foot" hidden><div>UPDATED / 更新: <b id="fm-upd">—</b></div><a class="fm-btn" id="fm-gmaps" target="_blank" rel="noopener">OPEN IN GOOGLE MAPS →</a></div>'
+    +     '<div id="fm-foot" hidden><div>UPDATED / 更新: <b id="fm-upd">—</b></div><span id="fm-area" hidden style="color:#666">AREA ONLY / エリアのみ表示</span><a class="fm-btn" id="fm-gmaps" target="_blank" rel="noopener">OPEN IN GOOGLE MAPS →</a></div>'
     +   '</div>'
     +   '<div class="fm-term" style="background:rgba(14,9,9,.7);border:1px solid rgba(238,32,32,.25)">'
     +     '<div class="fm-bar" style="background:rgba(22,11,11,.9);border-bottom:1px solid rgba(238,32,32,.2)"><i style="background:#ee2020"></i><i></i><i></i><span style="color:#999">./find-me --game</span></div>'
@@ -77,7 +77,7 @@
     +   '</div>'
     + '</div>';
 
-  var map = null, marker = null, ring = null, follow = true, data = null, skew = 0, leafletLoading = null, timer = null;
+  var map = null, marker = null, ring = null, wasFuzzy = null, follow = true, data = null, skew = 0, leafletLoading = null, timer = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -108,7 +108,10 @@
     $('fm-led').style.background = c;
     $('fm-led').style.animation = live && !stale ? 'kickPulse 1.8s infinite' : 'none';
     $('fm-state').style.color = c;
-    $('fm-state').textContent = live ? (stale ? 'LAST SEEN / 最終確認' : 'LIVE NOW / 追跡中') : 'OFFLINE / オフライン';
+    var fz = live && data && data.fuzzy;
+    $('fm-state').textContent = live ? (stale ? 'LAST SEEN / 最終確認' : (fz ? 'IN THIS AREA / このエリア内' : 'LIVE NOW / 追跡中')) : 'OFFLINE / オフライン';
+    $('fm-gmaps').style.display = fz ? 'none' : '';
+    $('fm-area').hidden = !fz;
     $('fm-bardot').style.background = live ? '#53fc18' : '#555';
     $('fm-term').style.borderColor = live ? 'rgba(83,252,24,.45)' : 'rgba(238,32,32,.35)';
     $('fm-off').style.display = live ? 'none' : 'flex';
@@ -132,6 +135,7 @@
       var ll = [d.lat, d.lng], el = $('fm-map');
       if (!el) return;
       if (!map || map.getContainer() !== el) {          // first time, or the page re-drew the section
+        wasFuzzy = null;
         map = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView(ll, 16);
         map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
@@ -142,6 +146,14 @@
       } else {
         marker.setLatLng(ll); ring.setLatLng(ll); ring.setRadius(d.acc || 0);
         if (follow) map.panTo(ll);
+      }
+      // Inside a privacy zone the server only gives an area: show the circle, not a dot.
+      var fz = !!d.fuzzy;
+      if (marker.getElement()) marker.getElement().style.display = fz ? 'none' : '';
+      ring.setStyle({ weight: fz ? 2 : 1, fillOpacity: fz ? .14 : .08 });
+      if (fz !== wasFuzzy) {
+        if (fz) map.fitBounds(ring.getBounds(), { padding: [24, 24] }); else map.setView(ll, 16);
+        wasFuzzy = fz;
       }
       $('fm-gmaps').href = 'https://www.google.com/maps/search/?api=1&query=' + d.lat.toFixed(6) + ',' + d.lng.toFixed(6);
       paint();
@@ -160,7 +172,7 @@
   function mount(root) {
     if (!$('fm-style')) { var st = document.createElement('style'); st.id = 'fm-style'; st.textContent = CSS; document.head.appendChild(st); }
     root.innerHTML = '<div id="findme">' + HTML + '</div>';
-    map = null; marker = null; ring = null;
+    map = null; marker = null; ring = null; wasFuzzy = null;
     if (!/^https?:\/\//.test(API)) return setState(false);
     poll();
   }
