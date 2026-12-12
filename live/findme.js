@@ -70,7 +70,7 @@
     +         '<li>20+ only. ID will be checked. <span>20歳以上限定・年齢確認します</span></li>'
     +         '<li>Liquor only. No soft drinks. <span>お酒のみ・ソフトドリンク不可</span></li>'
     +         '<li>One drink per person. <span>お一人様一杯</span></li>'
-    +         '<li>Drink price cap: ¥1,000. <span>一杯1,000円まで</span></li>'
+    +         '<li>Drink price cap: ¥1,000 per person. <span>お一人様1,000円まで</span></li>'
     +         '<li>Say “DJMany.jp sent me.” <span>合言葉は「DJMany.jp」</span></li>'
     +       '</ul>'
     +     '</div>'
