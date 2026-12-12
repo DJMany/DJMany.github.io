@@ -32,6 +32,9 @@ input:focus{outline:none;border-color:var(--green)}
 .chips button{min-height:42px;border:1px solid #3a2222;background:#0d0a0a;border-radius:6px;padding:0 13px;font-size:13px;color:var(--dim)}
 .chips button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
 .wide{width:100%;margin-top:18px}
+.pub{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:12px 13px;border:1px solid #3a2222;border-radius:6px;letter-spacing:0;font-size:12.5px;line-height:1.5;color:#888;cursor:pointer}
+.pub input{width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;-webkit-appearance:auto;appearance:auto;accent-color:#53fc18}
+.pub b{color:var(--text);font-weight:400;letter-spacing:1.5px;font-size:11.5px}
 .msg{font-size:13px;line-height:1.6;margin:14px 0 0;color:var(--red);min-height:1em}
 .msg.ok{color:var(--dim)}
 .state{font-size:14px;letter-spacing:2px;color:var(--green)}
@@ -68,6 +71,7 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
         <button type="button" data-m="120" aria-pressed="false">2 HR</button>
         <button type="button" data-m="0" aria-pressed="false">UNTIL I STOP 停止まで</button>
       </div>
+      <label class="pub" for="pub"><input type="checkbox" id="pub"><span><b>SHOW ON DJMANY.JP HOME PAGE 公開</b><br>Anyone visiting the site sees where you are. Leave off to share by private link only.</span></label>
       <button class="btn wide" id="start">Start sharing → 共有開始</button>
       <p class="msg" id="err" role="alert"></p>
       <button class="textbtn" id="stopAll" type="button">End any running share / すべて停止</button>
@@ -129,6 +133,7 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
   } catch (e) {}
   if (isIOS && !standalone) $('a2hs').hidden = false;
   if (store.get('ll_name')) $('name').value = store.get('ll_name');
+  $('pub').checked = store.get('ll_public') === '1';
 
   function say(text, ok){ var e = $('err'); e.className = 'msg' + (ok ? ' ok' : ''); e.textContent = text || ''; }
 
@@ -170,7 +175,7 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
     var s = !last ? 'Getting your location…'
       : !sentAt ? 'Sending…'
       : 'Last sent ' + Math.max(0, Math.round((Date.now() - sentAt)/1000)) + ' sec ago' + (last.acc ? ' · ±' + Math.round(last.acc) + ' m' : '');
-    $('meta').textContent = s + (session.unlimited ? ' · no time limit' : ' · ends in ' + leftText(ms));
+    $('meta').textContent = s + (session.unlimited ? ' · no time limit' : ' · ends in ' + leftText(ms)) + (session.pub ? ' · PUBLIC on djmany.jp home page' : ' · private link only');
   }
 
   function geoHelp(e){
@@ -228,11 +233,11 @@ details code{color:var(--green);word-break:break-all;font-family:inherit}
     // Ask for location first, so no link exists unless you said yes.
     navigator.geolocation.getCurrentPosition(function(p){
       last = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy};
-      post('/api/start', {key:$('key').value, name:$('name').value, minutes:minutes}).then(function(j){
+      post('/api/start', {key:$('key').value, name:$('name').value, minutes:minutes, public:$('pub').checked}).then(function(j){
         reset();
         if (!j.token){ say(j.error || 'Couldn’t start.'); return; }
-        store.set('ll_name', $('name').value);
-        session = {token:j.token, wkey:j.wkey, unlimited: !!j.unlimited, expires: j.unlimited ? j.expires : Date.now() + (j.expires - j.now)};
+        store.set('ll_name', $('name').value); store.set('ll_public', $('pub').checked ? '1' : '0');
+        session = {token:j.token, wkey:j.wkey, pub: !!j.public, unlimited: !!j.unlimited, expires: j.unlimited ? j.expires : Date.now() + (j.expires - j.now)};
         store.set('ll_session', JSON.stringify(session));
         $('key').value = '';
         begin(); send(true);
