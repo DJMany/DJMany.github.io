@@ -4,7 +4,7 @@
   var API = String(window.LIVE_API || '').replace(/\/+$/, '');
   var KICK = 'https://kick.com/djmany';
   var CSS = ''
-    + '#findme{position:relative;padding:80px 48px 30px;max-width:1300px;margin:0 auto;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}'
+    + '#findme{position:relative;padding:44px 48px 56px;max-width:1300px;margin:0 auto;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}'
     + '#findme *{box-sizing:border-box}'
     + '#fm-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:stretch}'
     + '.fm-term{border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column}'
@@ -38,7 +38,7 @@
     + '#fm-award li span{color:#666}'
     + '@media (max-width:1400px){#nav-links [data-sub]{display:none!important}}'
     + '@media (max-width:900px){#fm-grid{grid-template-columns:1fr}#fm-mapwrap{height:360px}}'
-    + '@media (max-width:640px){#findme{padding:48px 20px 20px}#fm-mapwrap{height:320px}#fm-award{padding:22px 20px}#fm-award h3{font-size:26px}}'
+    + '@media (max-width:640px){#findme{padding:28px 20px 40px}#fm-mapwrap{height:320px}#fm-award{padding:22px 20px}#fm-award h3{font-size:26px}}'
     + '@media (prefers-reduced-motion:reduce){.fm-dot:after{animation:none}}';
 
   var HTML = ''
@@ -51,7 +51,7 @@
     +   '<div class="fm-term" id="fm-term" style="background:#000;border:1px solid rgba(238,32,32,.35)">'
     +     '<div class="fm-bar" style="background:rgba(11,17,8,.9);border-bottom:1px solid rgba(83,252,24,.25)"><i id="fm-bardot"></i><i></i><i></i><span style="color:#8fae7c">live_location.log — 現在地トラッカー</span></div>'
     +     '<div id="fm-mapwrap"><div id="fm-map"></div>'
-    +       '<div id="fm-off"><b>TRACKER OFFLINE / 追跡オフ</b>The map switches on when I’m out in Japan.<br><span style="color:#666">外に出ているときにマップが表示されます。</span>'
+    +       '<div id="fm-off"><b>TRACKER OFFLINE / 追跡オフ</b>No signal right now. The map comes back when my phone checks in.<br><span style="color:#666">現在位置情報なし。スマホが位置を送ると表示されます。</span>'
     +       '<a class="fm-btn line" style="margin-top:18px" href="' + KICK + '" target="_blank" rel="noopener">WATCH ON KICK →</a></div>'
     +     '</div>'
     +     '<div id="fm-foot" hidden><div>UPDATED / 更新: <b id="fm-upd">—</b></div><a class="fm-btn" id="fm-gmaps" target="_blank" rel="noopener">OPEN IN GOOGLE MAPS →</a></div>'
@@ -65,10 +65,10 @@
     +       'Track me down in person while the map is <span style="color:#53fc18">LIVE</span> and your first drink is on me.'
     +       '<div class="jp">マップがLIVEの間に会いに来てくれたら、最初の一杯は僕のおごり。</div>'
     +       '<ul>'
-    +         '<li>20+ only. ID may be checked. <span>20歳以上限定・年齢確認あり</span></li>'
+    +         '<li>20+ only. ID will be checked. <span>20歳以上限定・年齢確認します</span></li>'
+    +         '<li>Liquor only. No soft drinks. <span>お酒のみ・ソフトドリンク不可</span></li>'
     +         '<li>One drink per person. <span>お一人様一杯</span></li>'
     +         '<li>Say “DJMany.jp sent me.” <span>合言葉は「DJMany.jp」</span></li>'
-    +         '<li>Soft drinks count too. <span>ソフトドリンクもOK</span></li>'
     +       '</ul>'
     +     '</div>'
     +   '</div>'
