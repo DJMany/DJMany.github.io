@@ -1,4 +1,4 @@
-/* djmany.jp home page — FIND ME: live map + free drink award.
+/* djmany.jp home page — FIND ME: live map + Free Drink Find Me Game.
    Fills <div id="findme-root"></div>. Reads the public live position from the Worker (window.LIVE_API). */
 (function () {
   var API = String(window.LIVE_API || '').replace(/\/+$/, '');
@@ -58,10 +58,10 @@
     +     '<div id="fm-foot" hidden><div>UPDATED / 更新: <b id="fm-upd">—</b></div><a class="fm-btn" id="fm-gmaps" target="_blank" rel="noopener">OPEN IN GOOGLE MAPS →</a></div>'
     +   '</div>'
     +   '<div class="fm-term" style="background:rgba(14,9,9,.7);border:1px solid rgba(238,32,32,.25)">'
-    +     '<div class="fm-bar" style="background:rgba(22,11,11,.9);border-bottom:1px solid rgba(238,32,32,.2)"><i style="background:#ee2020"></i><i></i><i></i><span style="color:#999">./find-me --award</span></div>'
+    +     '<div class="fm-bar" style="background:rgba(22,11,11,.9);border-bottom:1px solid rgba(238,32,32,.2)"><i style="background:#ee2020"></i><i></i><i></i><span style="color:#999">./find-me --game</span></div>'
     +     '<img id="fm-photo" src="/live/drink.jpg" alt="DJ Many pouring a drink at a bar" loading="lazy">'
     +     '<div id="fm-award">'
-    +       '<div style="color:#ee2020;font-size:12px;letter-spacing:4px;margin-bottom:12px">🍺 FREE DRINK AWARD</div>'
+    +       '<div style="color:#ee2020;font-size:12px;letter-spacing:4px;margin-bottom:12px">🍺 FREE DRINK FIND ME GAME</div>'
     +       '<h3>FIND ME,<br>DRINK FREE.</h3>'
     +       '<div class="jp" style="font-size:15px;margin-bottom:14px">見つけたら一杯おごります。</div>'
     +       'Track me down in person while the map is <span style="color:#53fc18">LIVE</span> and your first drink is on me.'
